@@ -1,0 +1,4 @@
+Metric,Base_NLLB,Fine_Tuned_NLLB,Better_Result
+BLEU,4.8203,39.2839,Fine-tuned
+chrF++,23.7395,58.5294,Fine-tuned
+TER,115.774,42.9665,Fine-tuned

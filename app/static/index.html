@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Southern Bikol-English Translator</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f5f9;
+            color: #243047;
+        }
+
+        header {
+            background: #174c3c;
+            color: white;
+            padding: 25px 8%;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 27px;
+        }
+
+        header p {
+            margin-bottom: 0;
+            color: #d9eee5;
+        }
+
+        main {
+            max-width: 1050px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .translator {
+            background: white;
+            padding: 28px;
+            border-radius: 14px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.07);
+        }
+
+        .languages {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 12px;
+        }
+
+        select, textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #d5dce5;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        textarea {
+            height: 190px;
+            resize: vertical;
+            margin-bottom: 15px;
+        }
+
+        .panels {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .panel label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 9px;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .translate-btn {
+            background: #176348;
+            color: white;
+            width: 100%;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .translate-btn:hover {
+            background: #104b36;
+        }
+
+        .copy-btn, .feedback-btn {
+            background: #e8eee9;
+            color: #174c3c;
+            margin-top: 10px;
+        }
+
+        .output {
+            min-height: 190px;
+            padding: 15px;
+            border: 1px solid #d5dce5;
+            border-radius: 8px;
+            background: #fafbfc;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .feedback {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e9ef;
+        }
+
+        .feedback textarea {
+            height: 90px;
+            margin-top: 10px;
+        }
+
+        #status {
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        footer {
+            text-align: center;
+            color: #687386;
+            padding: 25px;
+            font-size: 13px;
+        }
+
+        @media (max-width: 700px) {
+            .panels, .languages {
+                grid-template-columns: 1fr;
+            }
+
+            .translator {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Southern Bikol–English Translator</h1>
+    <p>A translation tool for Southern Catanduanes Bikol sentences.</p>
+</header>
+
+<main>
+    <section class="translator">
+
+        <div class="languages">
+            <div>
+                <label for="sourceLanguage">Source Language</label>
+                <select id="sourceLanguage">
+                    <option value="Southern Bikol">Southern Bikol</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="targetLanguage">Target Language</label>
+                <select id="targetLanguage">
+                    <option value="English">English</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="panels">
+            <div class="panel">
+                <label for="sourceText">Enter Southern Bikol</label>
+                <textarea id="sourceText" placeholder="Enter a Southern Bikol sentence here..."></textarea>
+            </div>
+
+            <div class="panel">
+                <label>English Translation</label>
+                <div class="output" id="translationOutput">Your translation will appear here.</div>
+                <button class="copy-btn" onclick="copyTranslation()">Copy Translation</button>
+            </div>
+        </div>
+
+        <button class="translate-btn" id="translateButton" onclick="translateText()">
+            Translate
+        </button>
+
+        <p id="status"></p>
+
+        <div class="feedback">
+            <h3>Report an Inaccurate Translation</h3>
+            <p>If the translation is incorrect, you may submit a comment.</p>
+
+            <textarea id="feedbackComment" placeholder="Describe the translation problem..."></textarea>
+
+            <button class="feedback-btn" onclick="submitFeedback()">Submit Feedback</button>
+            <p id="feedbackStatus"></p>
+        </div>
+
+    </section>
+</main>
+
+<footer>
+    Southern Bikol–English Neural Machine Translation Project
+</footer>
+
+<script>
+    let latestTranslation = "";
+
+    async function translateText() {
+        const sourceText = document.getElementById("sourceText").value.trim();
+        const output = document.getElementById("translationOutput");
+        const status = document.getElementById("status");
+        const button = document.getElementById("translateButton");
+
+        if (!sourceText) {
+            status.textContent = "Please enter a Southern Bikol sentence.";
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Translating...";
+        status.textContent = "Please wait while the model translates your sentence.";
+        output.textContent = "";
+        latestTranslation = "";
+
+        try {
+            const response = await fetch("/api/v1/translate", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    text: sourceText,
+                    source_language: "Southern Bikol",
+                    target_language: "English"
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || data.error) {
+                throw new Error(data.error || "Translation failed.");
+            }
+
+            latestTranslation = data.translated_text;
+            output.textContent = latestTranslation;
+            status.textContent = "Translation completed.";
+
+        } catch (error) {
+            status.textContent = "Error: " + error.message;
+            output.textContent = "Unable to translate. Please try again.";
+        } finally {
+            button.disabled = false;
+            button.textContent = "Translate";
+        }
+    }
+
+    async function copyTranslation() {
+        if (!latestTranslation) {
+            document.getElementById("status").textContent = "No translation to copy.";
+            return;
+        }
+
+        try {
+            await navigator.clipboard.writeText(latestTranslation);
+            document.getElementById("status").textContent = "Translation copied.";
+        } catch (error) {
+            document.getElementById("status").textContent = "Unable to copy translation.";
+        }
+    }
+
+    async function submitFeedback() {
+        const sourceText = document.getElementById("sourceText").value.trim();
+        const comment = document.getElementById("feedbackComment").value.trim();
+        const status = document.getElementById("feedbackStatus");
+
+        if (!sourceText || !latestTranslation) {
+            status.textContent = "Translate a sentence first before submitting feedback.";
+            return;
+        }
+
+        if (!comment) {
+            status.textContent = "Please describe the translation problem.";
+            return;
+        }
+
+        try {
+            const response = await fetch("/api/v1/feedback", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    source_text: sourceText,
+                    translated_text: latestTranslation,
+                    comment: comment
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Feedback submission failed.");
+            }
+
+            status.textContent = data.message;
+            document.getElementById("feedbackComment").value = "";
+
+        } catch (error) {
+            status.textContent = "Error: " + error.message;
+        }
+    }
+</script>
+
+</body>
+</html>
